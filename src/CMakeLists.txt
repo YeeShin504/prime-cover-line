@@ -7,5 +7,5 @@ list(APPEND CMAKE_PREFIX_PATH "${ORTOOLS_ROOT}")
 find_package(ortools REQUIRED)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_executable(solver main.cpp primes.cpp cover.cpp)
+add_executable(solver main.cpp primes.cpp cover.cpp json_writer.cpp)
 target_link_libraries(solver PRIVATE ortools::ortools)
