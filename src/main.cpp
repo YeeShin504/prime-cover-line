@@ -49,21 +49,25 @@ int main(int argc, char *argv[])
         std::cerr << "Failed to open output file: " << output_path << std::endl;
         return 1;
     }
+    int prev_min_cover = 0;
     for (int i = 0; i < num_primes; i++)
     {
         std::cout << primes[i] << std::endl;
         std::vector<int> nums(primes.begin(), primes.begin() + i + 1);
         std::set<std::vector<int>> cover = getCover(nums);
-        std::optional<std::vector<std::vector<int>>> result = solveMinimumCover(cover);
+        // Use previous minimum as lower bound hint
+        std::optional<std::vector<std::vector<int>>> result = solveMinimumCover(cover, prev_min_cover);
         if (result)
         {
-            std::cout << "Minimum cover size for first " << i + 1 << " primes: " << result->size() << std::endl;
+            int min_cover = static_cast<int>(result->size());
+            std::cout << "Minimum cover size for first " << i + 1 << " primes: " << min_cover << std::endl;
             CoverResult res{
                 i + 1,
                 primes[i],
-                static_cast<int>(result->size()),
+                min_cover,
                 *result};
             write_result_to_jsonl(res, nums, out);
+            prev_min_cover = min_cover;
         }
         else
         {

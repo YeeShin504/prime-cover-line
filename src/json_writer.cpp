@@ -1,41 +1,30 @@
 #include "json_writer.hpp"
+#include <iomanip>
 
-void write_results_to_json(const std::vector<CoverResult> &results, const std::vector<int> &nums, const std::string &filename)
+void write_result_to_jsonl(const CoverResult &res, const std::vector<int> &nums, std::ofstream &out)
 {
-    std::ofstream out(filename);
-    out << "[\n";
-    for (int i = 0; i < results.size(); i++)
+    out << "{";
+    out << "\"row_number\": " << res.row_number << ", ";
+    out << "\"prime_number\": " << res.prime_number << ", ";
+    out << "\"number_of_lines\": " << res.number_of_lines << ", ";
+    out << "\"lines\": [";
+    for (size_t j = 0; j < res.lines.size(); ++j)
     {
-        const CoverResult &res = results[i];
-        out << "  {\n";
-        out << "    \"row_number\": " << res.row_number << ",\n";
-        out << "    \"prime_number\": " << res.prime_number << ",\n";
-        out << "    \"number_of_lines\": " << res.number_of_lines << ",\n";
-        out << "    \"lines\": [\n";
-        for (size_t j = 0; j < res.lines.size(); ++j)
+        const std::vector<int> &line = res.lines[j];
+        out << "[";
+        for (size_t k = 0; k < line.size(); ++k)
         {
-            const std::vector<int> &line = res.lines[j];
-            out << "      [";
-            for (int k = 0; k < line.size(); ++k)
-            {
-                int idx = line[k];
-                if (idx >= 0 && idx < (int)nums.size())
-                    out << nums[idx];
-                else
-                    out << "null";
-                if (k + 1 < line.size())
-                    out << ", ";
-            }
-            out << "]";
-            if (j + 1 < res.lines.size())
-                out << ",";
-            out << "\n";
+            int idx = line[k];
+            if (idx >= 0 && idx < (int)nums.size())
+                out << nums[idx];
+            else
+                out << "null";
+            if (k + 1 < line.size())
+                out << ", ";
         }
-        out << "    ]\n";
-        out << "  }";
-        if (i + 1 < results.size())
-            out << ",";
-        out << "\n";
+        out << "]";
+        if (j + 1 < res.lines.size())
+            out << ", ";
     }
-    out << "]\n";
+    out << "]}" << std::endl;
 }

@@ -33,11 +33,10 @@ std::set<std::vector<int>> getCover(std::vector<int> &nums)
     return cover;
 }
 
-std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<std::vector<int>> &cover)
+std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<std::vector<int>> &cover, int lower_bound)
 {
-
-    // Use the SCIP solver for Mixed Integer Programming
-    std::unique_ptr<ops::MPSolver> solver(ops::MPSolver::CreateSolver("SCIP"));
+    // Use the HiGHS solver for Mixed Integer Programming (faster for set cover)
+    std::unique_ptr<ops::MPSolver> solver(ops::MPSolver::CreateSolver("HIGHs"));
     if (!solver)
     {
         return std::nullopt;
@@ -76,6 +75,16 @@ std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<st
         objective->SetCoefficient(var, 1);
     }
     objective->SetMinimization();
+
+    // If a lower bound is provided, add a constraint: sum(line_vars) >= lower_bound
+    if (lower_bound > 0)
+    {
+        ops::MPConstraint *lb_constraint = solver->MakeRowConstraint(lower_bound, solver->infinity(), "lower_bound_lines");
+        for (const ops::MPVariable *var : line_vars)
+        {
+            lb_constraint->SetCoefficient(var, 1);
+        }
+    }
 
     const ops::MPSolver::ResultStatus result_status = solver->Solve();
     if (result_status != ops::MPSolver::OPTIMAL)

@@ -14,6 +14,7 @@ struct CoverResult
     std::vector<std::vector<int>> lines;
 };
 
-void write_results_to_json(const std::vector<CoverResult> &results, const std::vector<int> &nums, const std::string &filename);
+
+void write_result_to_jsonl(const CoverResult &result, const std::vector<int> &nums, std::ofstream &out);
 
 #endif
