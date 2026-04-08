@@ -11,12 +11,25 @@ namespace ops = operations_research;
 
 int main(int argc, char *argv[])
 {
+    int start_index = 0;
     int num_primes = 100;
-    std::string output_path = "cover_results.json";
+    std::string output_path = "cover_results.jsonl";
     for (int i = 1; i < argc; ++i)
     {
         std::string arg = argv[i];
-        if ((arg == "--num-primes" || arg == "-n") && i + 1 < argc)
+        if ((arg == "--start-index" || arg == "-s") && i + 1 < argc)
+        {
+            try
+            {
+                start_index = std::stoi(argv[++i]);
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "Invalid value for --start-index: " << argv[i] << std::endl;
+                return 1;
+            }
+        }
+        else if ((arg == "--num-primes" || arg == "-n") && i + 1 < argc)
         {
             try
             {
@@ -34,7 +47,8 @@ int main(int argc, char *argv[])
         }
         else if (arg == "--help" || arg == "-h")
         {
-            std::cout << "Usage: " << argv[0] << " [--num-primes N] [--output PATH]" << std::endl;
+            std::cout << "Usage: " << argv[0] << " [--start-index I] [--num-primes N] [--output PATH]" << std::endl;
+            std::cout << "  -s, --start-index I  Start index of primes (default: 0)" << std::endl;
             std::cout << "  -n, --num-primes N   Number of primes to generate (default: 100)" << std::endl;
             std::cout << "  -o, --output PATH    Output path for JSON results (default: cover_results.json)" << std::endl;
             std::cout << "  -h, --help           Show this help message" << std::endl;
@@ -45,18 +59,19 @@ int main(int argc, char *argv[])
     std::vector<uint64_t> bigPrimes = getPrimes((uint64_t)num_primes);
     std::vector<int> primes(bigPrimes.begin(), bigPrimes.end());
     std::ofstream out(output_path);
-    if (!out.is_open()) {
+    if (!out.is_open())
+    {
         std::cerr << "Failed to open output file: " << output_path << std::endl;
         return 1;
     }
-    int prev_min_cover = 0;
-    for (int i = 0; i < num_primes; i++)
+    std::vector<std::vector<int>> prev_solution;
+    for (int i = std::max(0, start_index); i < num_primes; i++)
     {
         std::cout << primes[i] << std::endl;
         std::vector<int> nums(primes.begin(), primes.begin() + i + 1);
         std::set<std::vector<int>> cover = getCover(nums);
-        // Use previous minimum as lower bound hint
-        std::optional<std::vector<std::vector<int>>> result = solveMinimumCover(cover, prev_min_cover);
+        // Use previous solution as a hint
+        std::optional<std::vector<std::vector<int>>> result = solveMinimumCover(cover, prev_solution);
         if (result)
         {
             int min_cover = static_cast<int>(result->size());
@@ -67,7 +82,7 @@ int main(int argc, char *argv[])
                 min_cover,
                 *result};
             write_result_to_jsonl(res, nums, out);
-            prev_min_cover = min_cover;
+            prev_solution = *result;
         }
         else
         {
