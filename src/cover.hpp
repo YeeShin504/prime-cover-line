@@ -23,8 +23,6 @@ struct Line
 };
 
 std::set<std::vector<int>> getCover(std::vector<int> &nums);
-std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<std::vector<int>> &cover, 
-                                               const std::vector<std::vector<int>> &previous_solution = {});
-std::optional<std::vector<std::vector<int>>> solveMinimumCoverMathOpt(const std::set<std::vector<int>> &cover, int lower_bound = 0);
+std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<std::vector<int>> &cover, int lower_bound = 0);
 
 #endif

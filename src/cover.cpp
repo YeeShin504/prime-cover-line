@@ -34,7 +34,7 @@ std::set<std::vector<int>> getCover(std::vector<int> &nums)
     return cover;
 }
 
-std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<std::vector<int>> &cover, const std::vector<std::vector<int>> &previous_solution)
+std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<std::vector<int>> &cover, int lower_bound)
 {
     // Try solvers in order of preference: SCIP > CBC > SAT
     std::vector<std::string> solvers = {"SCIP", "CBC", "SAT"};
@@ -63,7 +63,7 @@ std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<st
         line_vars[index++] = solver->MakeBoolVar("line_" + std::to_string(index));
     }
 
-    // Create constraints to ensure each point is covered by at least one line'
+    // Create constraints to ensure each point is covered by at least one line
     int num_points = cover.begin()->size();
     for (int i = 0; i < num_points; i++)
     {
@@ -86,71 +86,6 @@ std::optional<std::vector<std::vector<int>>> solveMinimumCover(const std::set<st
         objective->SetCoefficient(var, 1);
     }
     objective->SetMinimization();
-
-    // Provide hint if a previous solution is available
-    if (!previous_solution.empty())
-    {
-        std::set<int> covered_in_hint;
-        std::vector<int> hint_values(line_vars.size(), 0);
-
-        // Map each line in the previous solution to the best matching line in the current cover
-        for (const std::vector<int> &prev_line_points : previous_solution)
-        {
-            // Try to find a line in the new cover that contains all these points
-            for (int i = 0; i < lines.size(); ++i)
-            {
-                bool matches = true;
-                for (int point_idx : prev_line_points)
-                {
-                    if (lines[i]->at(point_idx) == 0)
-                    {
-                        matches = false;
-                        break;
-                    }
-                }
-                if (matches)
-                {
-                    hint_values[i] = 1;
-                    // Track which points are covered by this hint
-                    for (int p = 0; p < num_points; ++p)
-                    {
-                        if (lines[i]->at(p) == 1)
-                            covered_in_hint.insert(p);
-                    }
-                    break;
-                }
-            }
-        }
-
-        // Ensure the hint is feasible by covering any remaining points (like the new one)
-        for (int p = 0; p < num_points; ++p)
-        {
-            if (covered_in_hint.find(p) == covered_in_hint.end())
-            {
-                // Find any line that covers this point and add it to the hint
-                for (int i = 0; i < lines.size(); ++i)
-                {
-                    if (lines[i]->at(p) == 1)
-                    {
-                        hint_values[i] = 1;
-                        for (int p2 = 0; p2 < num_points; ++p2)
-                        {
-                            if (lines[i]->at(p2) == 1)
-                                covered_in_hint.insert(p2);
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        std::vector<std::pair<const ops::MPVariable *, double>> hint;
-        for (int i = 0; i < line_vars.size(); ++i)
-        {
-            hint.push_back({line_vars[i], static_cast<double>(hint_values[i])});
-        }
-        solver->SetHint(hint);
-    }
 
     const ops::MPSolver::ResultStatus result_status = solver->Solve();
     if (result_status != ops::MPSolver::OPTIMAL)

@@ -1,3 +1,4 @@
+#include <chrono>
 #include <iostream>
 #include <vector>
 
@@ -64,31 +65,39 @@ int main(int argc, char *argv[])
         std::cerr << "Failed to open output file: " << output_path << std::endl;
         return 1;
     }
-    std::vector<std::vector<int>> prev_solution;
+    auto total_start = std::chrono::steady_clock::now();
     for (int i = std::max(0, start_index); i < num_primes; i++)
     {
-        std::cout << primes[i] << std::endl;
         std::vector<int> nums(primes.begin(), primes.begin() + i + 1);
         std::set<std::vector<int>> cover = getCover(nums);
-        // Use previous solution as a hint
-        std::optional<std::vector<std::vector<int>>> result = solveMinimumCover(cover, prev_solution);
+
+        auto iter_start = std::chrono::steady_clock::now();
+        std::optional<std::vector<std::vector<int>>> result = solveMinimumCover(cover);
+        auto iter_end = std::chrono::steady_clock::now();
+        double iter_ms = std::chrono::duration<double, std::milli>(iter_end - iter_start).count();
+
         if (result)
         {
             int min_cover = static_cast<int>(result->size());
-            std::cout << "Minimum cover size for first " << i + 1 << " primes: " << min_cover << std::endl;
+            std::cout << "prime[" << i + 1 << "]="  << primes[i]
+                      << "  cover=" << min_cover
+                      << "  time=" << iter_ms << "ms" << std::endl;
             CoverResult res{
                 i + 1,
                 primes[i],
                 min_cover,
                 *result};
             write_result_to_jsonl(res, nums, out);
-            prev_solution = *result;
         }
         else
         {
-            std::cout << "Failed to solve minimum cover for first " << i + 1 << " primes." << std::endl;
+            std::cout << "prime[" << i + 1 << "]="  << primes[i]
+                      << "  FAILED  time=" << iter_ms << "ms" << std::endl;
         }
     }
+    auto total_end = std::chrono::steady_clock::now();
+    double total_s = std::chrono::duration<double>(total_end - total_start).count();
+    std::cout << "\nTotal time: " << total_s << "s" << std::endl;
     out.close();
     return 0;
 }
